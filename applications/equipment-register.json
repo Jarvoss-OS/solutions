@@ -1,0 +1,27 @@
+{
+  "title": "Equipment register",
+  "description": "What we own",
+  "fields": [
+    {
+      "key": "item",
+      "label": "Item",
+      "type": "text",
+      "required": true
+    },
+    {
+      "key": "serial",
+      "label": "Serial number",
+      "type": "text"
+    },
+    {
+      "key": "bought",
+      "label": "Bought on",
+      "type": "date"
+    },
+    {
+      "key": "value",
+      "label": "Value",
+      "type": "number"
+    }
+  ]
+}

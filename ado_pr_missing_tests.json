@@ -1,0 +1,55 @@
+{
+  "name": "Azure DevOps: pull request missing tests",
+  "description": "Comment when code changes without any test evidence",
+  "trigger": {
+    "kind": "webhook",
+    "source": "azure_devops",
+    "events": [
+      "git.pullrequest.created",
+      "git.pullrequest.updated"
+    ]
+  },
+  "restrictions": {
+    "azure_devops": {
+      "projects": [
+        "Shop"
+      ]
+    }
+  },
+  "minutes_saved_per_run": 3,
+  "steps": [
+    {
+      "id": "check",
+      "use": "azure_devops.check_pull_request_tests",
+      "with": {
+        "project": "{{input.ado.project}}",
+        "repository": "{{input.ado.repository}}",
+        "id": "{{input.ado.pull_request_id}}",
+        "key": "pr-tests"
+      }
+    },
+    {
+      "id": "needed",
+      "type": "condition",
+      "if": {
+        "left": "{{check.needs_comment}}",
+        "op": "==",
+        "right": true
+      },
+      "else": "stop",
+      "message": "Test evidence found, nothing to review, or already flagged"
+    },
+    {
+      "id": "comment",
+      "use": "azure_devops.add_pull_request_comment",
+      "with": {
+        "project": "{{input.ado.project}}",
+        "repository": "{{input.ado.repository}}",
+        "id": "{{input.ado.pull_request_id}}",
+        "text": "{{check.comment_text}}",
+        "marker_key": "{{check.marker_key}}",
+        "summary": "Ask for test evidence on pull request {{input.ado.pull_request_id}}"
+      }
+    }
+  ]
+}

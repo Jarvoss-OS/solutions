@@ -1,0 +1,67 @@
+{
+  "name": "Draft email replies",
+  "description": "Draft replies to unanswered threads; sending needs your approval",
+  "trigger": {
+    "kind": "schedule",
+    "cron": "0 9,15 * * 1-5",
+    "timezone": "Australia/Brisbane"
+  },
+  "minutes_saved_per_run": 15,
+  "steps": [
+    {
+      "id": "threads",
+      "use": "gmail.find_unanswered",
+      "with": {
+        "query": "in:inbox label:clients",
+        "older_than_hours": 4,
+        "max": 5
+      }
+    },
+    {
+      "id": "any",
+      "type": "condition",
+      "if": {
+        "left": "{{threads.count}}",
+        "op": ">",
+        "right": 0
+      },
+      "else": "stop"
+    },
+    {
+      "id": "text",
+      "use": "jarvoss.ai_draft",
+      "each": "{{threads.threads}}",
+      "max": 5,
+      "with": {
+        "instructions": "Write a short, friendly reply that acknowledges the email and answers only what the email itself makes clear. Do not make commitments or quote prices.",
+        "context": "Subject: {{item.subject}}\nFrom: {{item.from}}\n\n{{item.text}}",
+        "fallback": "Hi,\n\nThanks for your message about {{item.subject}}. I have seen it and will reply properly shortly.\n\nKind regards",
+        "meta": {
+          "to": "{{item.reply_to}}",
+          "subject": "Re: {{item.subject}}",
+          "thread_id": "{{item.thread_id}}"
+        }
+      }
+    },
+    {
+      "id": "drafts",
+      "use": "gmail.create_draft",
+      "each": "{{text.results}}",
+      "max": 5,
+      "with": {
+        "to": "{{item.meta.to}}",
+        "subject": "{{item.meta.subject}}",
+        "body": "{{item.text}}",
+        "thread_id": "{{item.meta.thread_id}}"
+      }
+    },
+    {
+      "id": "tell",
+      "use": "jarvoss.notify",
+      "with": {
+        "title": "{{threads.count}} reply draft(s) are ready",
+        "body": "Open Gmail drafts to review. Nothing is sent without your approval."
+      }
+    }
+  ]
+}

@@ -1,0 +1,79 @@
+{
+  "name": "Quote follow-up",
+  "description": "Chase quiet quotes and spot acceptances",
+  "trigger": {
+    "kind": "schedule",
+    "cron": "0 9 * * 1-5",
+    "timezone": "Australia/Brisbane"
+  },
+  "minutes_saved_per_run": 20,
+  "steps": [
+    {
+      "id": "quiet",
+      "use": "gmail.find_unanswered",
+      "with": {
+        "query": "in:sent subject:quote",
+        "awaiting": "them",
+        "older_than_hours": 120,
+        "max": 5
+      }
+    },
+    {
+      "id": "text",
+      "use": "jarvoss.ai_draft",
+      "each": "{{quiet.threads}}",
+      "max": 5,
+      "with": {
+        "instructions": "Write a brief, polite reminder that we are following up on the quote we sent and are happy to answer questions.",
+        "context": "{{item.subject}}",
+        "fallback": "Hi,\n\nThanks for your message about the quote we sent. I have seen it and will reply properly shortly.\n\nKind regards",
+        "meta": {
+          "to": "{{item.reply_to}}",
+          "subject": "{{item.subject}}",
+          "thread_id": "{{item.thread_id}}"
+        }
+      }
+    },
+    {
+      "id": "remind",
+      "use": "gmail.create_draft",
+      "each": "{{text.results}}",
+      "max": 5,
+      "with": {
+        "to": "{{item.meta.to}}",
+        "subject": "{{item.meta.subject}}",
+        "body": "{{item.text}}",
+        "thread_id": "{{item.meta.thread_id}}"
+      }
+    },
+    {
+      "id": "send",
+      "use": "gmail.send_draft",
+      "each": "{{remind.results}}",
+      "max": 5,
+      "with": {
+        "draft_id": "{{item.draft_id}}",
+        "summary": "Quote reminder"
+      }
+    },
+    {
+      "id": "won",
+      "use": "gmail.search_messages",
+      "with": {
+        "query": "subject:quote (accepted OR \"go ahead\" OR \"happy to proceed\")",
+        "newer_than_days": 1,
+        "max": 10
+      }
+    },
+    {
+      "id": "accepted",
+      "use": "jarvoss.notify",
+      "each": "{{won.messages}}",
+      "max": 10,
+      "with": {
+        "title": "Quote may be accepted: {{item.subject}}",
+        "body": "{{item.from}}: {{item.snippet}}"
+      }
+    }
+  ]
+}

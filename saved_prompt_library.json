@@ -1,0 +1,17 @@
+{
+  "name": "Save a prompt",
+  "description": "Run with {body, title?} to save a prompt",
+  "trigger": {
+    "kind": "manual"
+  },
+  "steps": [
+    {
+      "id": "save",
+      "use": "jarvoss.save_prompt",
+      "with": {
+        "title": "{{input.title}}",
+        "body": "{{input.body}}"
+      }
+    }
+  ]
+}

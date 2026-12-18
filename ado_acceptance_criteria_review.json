@@ -1,0 +1,54 @@
+{
+  "name": "Azure DevOps: acceptance criteria review",
+  "description": "Suggest improvements to unclear acceptance criteria",
+  "trigger": {
+    "kind": "webhook",
+    "source": "azure_devops",
+    "events": [
+      "workitem.created",
+      "workitem.updated"
+    ]
+  },
+  "restrictions": {
+    "azure_devops": {
+      "projects": [
+        "Shop"
+      ]
+    }
+  },
+  "minutes_saved_per_run": 3,
+  "steps": [
+    {
+      "id": "check",
+      "use": "azure_devops.check_ticket_quality",
+      "with": {
+        "project": "{{input.ado.project}}",
+        "id": "{{input.ado.work_item_id}}",
+        "check": "acceptance_criteria",
+        "key": "ticket-criteria"
+      }
+    },
+    {
+      "id": "needed",
+      "type": "condition",
+      "if": {
+        "left": "{{check.needs_comment}}",
+        "op": "==",
+        "right": true
+      },
+      "else": "stop",
+      "message": "Nothing to comment on (complete, not checked, or already flagged)"
+    },
+    {
+      "id": "comment",
+      "use": "azure_devops.add_work_item_comment",
+      "with": {
+        "project": "{{input.ado.project}}",
+        "id": "{{input.ado.work_item_id}}",
+        "text": "{{check.comment_text}}",
+        "marker_key": "{{check.marker_key}}",
+        "summary": "Suggest clearer acceptance criteria on #{{input.ado.work_item_id}}"
+      }
+    }
+  ]
+}

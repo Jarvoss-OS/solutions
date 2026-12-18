@@ -1,0 +1,106 @@
+{
+  "name": "Invoice checking",
+  "description": "Supplier invoice to draft Xero bill, with checks",
+  "trigger": {
+    "kind": "gmail_poll",
+    "query": "has:attachment (invoice OR \"tax invoice\")",
+    "every_minutes": 15
+  },
+  "minutes_saved_per_run": 10,
+  "steps": [
+    {
+      "id": "att",
+      "use": "gmail.download_attachments",
+      "with": {
+        "message_id": "{{input.message.id}}",
+        "max": 1
+      }
+    },
+    {
+      "id": "fields",
+      "use": "jarvoss.extract_fields",
+      "with": {
+        "text": "{{att.attachments[0].text}}",
+        "alt_text": "{{input.message.text}}"
+      }
+    },
+    {
+      "id": "readable",
+      "type": "condition",
+      "if": {
+        "left": "{{fields.found}}",
+        "op": "==",
+        "right": true
+      },
+      "else": "escalate",
+      "message": "Could not read the invoice number and total from {{input.message.subject}}"
+    },
+    {
+      "id": "dup",
+      "use": "jarvoss.check_duplicate",
+      "with": {
+        "key": "{{fields.supplier}}|{{fields.invoice_number}}",
+        "namespace": "supplier_invoices"
+      }
+    },
+    {
+      "id": "fresh",
+      "type": "condition",
+      "if": {
+        "left": "{{dup.duplicate}}",
+        "op": "==",
+        "right": false
+      },
+      "else": "stop",
+      "message": "Duplicate invoice ignored"
+    },
+    {
+      "id": "po",
+      "use": "xero.read_purchase_orders",
+      "with": {
+        "contact": "{{fields.supplier}}",
+        "status": "AUTHORISED",
+        "max": 5
+      }
+    },
+    {
+      "id": "matched",
+      "type": "condition",
+      "if": {
+        "left": "{{po.purchase_orders[0].total}}",
+        "op": "==",
+        "right": "{{fields.total}}"
+      },
+      "else": "escalate",
+      "message": "Invoice {{fields.invoice_number}} does not match an authorised purchase order for {{fields.supplier}}"
+    },
+    {
+      "id": "bill",
+      "use": "xero.create_draft_bill",
+      "with": {
+        "contact": "{{fields.supplier}}",
+        "invoice_number": "{{fields.invoice_number}}",
+        "description": "Invoice {{fields.invoice_number}}",
+        "unit_amount": "{{fields.total}}"
+      }
+    },
+    {
+      "id": "source",
+      "use": "xero.attach_evidence",
+      "with": {
+        "invoice_id": "{{bill.invoice_id}}",
+        "filename": "{{att.attachments[0].filename}}",
+        "content_base64": "{{att.attachments[0].content_base64}}",
+        "mime_type": "{{att.attachments[0].mime_type}}"
+      }
+    },
+    {
+      "id": "tell",
+      "use": "jarvoss.notify",
+      "with": {
+        "title": "Draft bill created: {{fields.supplier}}",
+        "body": "Invoice {{fields.invoice_number}} for {{fields.total}} is a draft in Xero awaiting your review."
+      }
+    }
+  ]
+}

@@ -1,0 +1,118 @@
+{
+  "name": "Weekly GitHub summary",
+  "description": "Weekly pull request updating weekly-summary.md",
+  "trigger": {
+    "kind": "schedule",
+    "cron": "0 16 * * 5",
+    "timezone": "Australia/Brisbane"
+  },
+  "restrictions": {
+    "github": {
+      "repositories": [
+        "me/app"
+      ],
+      "writable_paths": [
+        "weekly-summary.md"
+      ],
+      "max_prs_per_week": 1
+    }
+  },
+  "approval": {
+    "first_run": true
+  },
+  "minutes_saved_per_run": 20,
+  "steps": [
+    {
+      "id": "when",
+      "use": "jarvoss.date",
+      "with": {
+        "days_ago": 7
+      }
+    },
+    {
+      "id": "today",
+      "use": "jarvoss.date"
+    },
+    {
+      "id": "closed",
+      "use": "github.list_issues",
+      "with": {
+        "repo": "me/app",
+        "state": "closed",
+        "since": "{{when.iso}}",
+        "max": 50
+      }
+    },
+    {
+      "id": "any",
+      "type": "condition",
+      "if": {
+        "left": "{{closed.count}}",
+        "op": ">",
+        "right": 0
+      },
+      "else": "stop",
+      "message": "No issues were closed this week"
+    },
+    {
+      "id": "file",
+      "use": "github.read_file",
+      "with": {
+        "repo": "me/app",
+        "path": "weekly-summary.md"
+      }
+    },
+    {
+      "id": "doc",
+      "use": "jarvoss.format_digest",
+      "with": {
+        "title": "Week {{today.week}}",
+        "sections": [
+          {
+            "title": "Issues closed",
+            "items": "{{closed.issues}}",
+            "field": "title"
+          }
+        ],
+        "prepend": "{{file.content}}"
+      }
+    },
+    {
+      "id": "branch",
+      "use": "github.create_branch",
+      "with": {
+        "repo": "me/app",
+        "branch": "jarvoss/weekly-summary-{{today.week}}"
+      }
+    },
+    {
+      "id": "commit",
+      "use": "github.update_file",
+      "with": {
+        "repo": "me/app",
+        "path": "weekly-summary.md",
+        "content": "{{doc.text}}",
+        "branch": "{{branch.branch}}",
+        "message": "Weekly summary {{today.week}}"
+      }
+    },
+    {
+      "id": "pr",
+      "use": "github.open_pull_request",
+      "with": {
+        "repo": "me/app",
+        "head": "{{branch.branch}}",
+        "title": "Weekly summary {{today.week}}",
+        "body": "Closed issues this week: {{closed.count}}. Opened by Jarvoss; review and merge yourself."
+      }
+    },
+    {
+      "id": "tell",
+      "use": "jarvoss.notify",
+      "with": {
+        "title": "Weekly summary pull request opened",
+        "body": "{{pr.url}}"
+      }
+    }
+  ]
+}

@@ -1,0 +1,74 @@
+{
+  "name": "Gmail reply and follow-up",
+  "trigger": {
+    "kind": "manual"
+  },
+  "steps": [
+    {
+      "id": "initial",
+      "use": "gmail.create_draft",
+      "with": {
+        "to": "{{input.to}}",
+        "subject": "{{input.subject}}",
+        "body": "{{input.body}}"
+      }
+    },
+    {
+      "id": "sent",
+      "use": "gmail.send_draft",
+      "with": {
+        "draft_id": "{{initial.draft_id}}",
+        "summary": "Send the initial message"
+      }
+    },
+    {
+      "id": "reply",
+      "use": "gmail.wait_for_reply",
+      "with": {
+        "original_message_id": "{{sent.message_id}}",
+        "follow_up_minutes": 2880
+      }
+    },
+    {
+      "id": "due",
+      "type": "condition",
+      "if": {
+        "left": "{{reply.status}}",
+        "op": "==",
+        "right": "follow_up_due"
+      },
+      "else": "stop",
+      "message": "The conversation no longer needs a follow-up"
+    },
+    {
+      "id": "draft",
+      "use": "gmail.create_follow_up",
+      "with": {
+        "original_message_id": "{{sent.message_id}}",
+        "follow_up_minutes": 2880,
+        "body": "{{input.follow_up_body}}"
+      }
+    },
+    {
+      "id": "ready",
+      "type": "condition",
+      "if": {
+        "left": "{{draft.status}}",
+        "op": "==",
+        "right": "draft_prepared"
+      },
+      "else": "stop",
+      "message": "The conversation changed before the draft was prepared"
+    },
+    {
+      "id": "follow_up",
+      "use": "gmail.send_follow_up",
+      "with": {
+        "original_message_id": "{{sent.message_id}}",
+        "follow_up_minutes": 2880,
+        "draft_id": "{{draft.draft_id}}",
+        "summary": "Send the follow-up in the same thread"
+      }
+    }
+  ]
+}

@@ -1,0 +1,8 @@
+{
+  "name": "Chief of Staff",
+  "instructions": "Coordinate priorities and tell the owner what needs attention.",
+  "model": "workspace-default",
+  "capabilities": ["jarvoss.notify"],
+  "context": ["workflow_results"],
+  "delegates": []
+}

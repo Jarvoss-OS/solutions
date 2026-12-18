@@ -1,0 +1,48 @@
+{
+  "name": "Find customer validation prospects",
+  "description": "Supply the industry and region when setting up the workflow or running it.",
+  "trigger": {
+    "kind": "manual"
+  },
+  "steps": [
+    {
+      "id": "industry",
+      "type": "condition",
+      "if": {
+        "left": "Recruitment & Labour Hire",
+        "op": "exists"
+      },
+      "else": "stop",
+      "message": "Supply a validation industry"
+    },
+    {
+      "id": "region",
+      "type": "condition",
+      "if": {
+        "left": "Brisbane",
+        "op": "exists"
+      },
+      "else": "stop",
+      "message": "Supply an operating region"
+    },
+    {
+      "id": "businesses",
+      "use": "web.search",
+      "with": {
+        "query": "Recruitment & Labour Hire Brisbane businesses",
+        "max_results": 30
+      }
+    },
+    {
+      "id": "qualification",
+      "use": "web.validation_candidate",
+      "each": "{{businesses.results}}",
+      "max": 30,
+      "with": {
+        "url": "{{item.url}}",
+        "campaign": "Recruitment & Labour Hire",
+        "region": "Brisbane"
+      }
+    }
+  ]
+}

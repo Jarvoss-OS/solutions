@@ -1,0 +1,115 @@
+{
+  "name": "Supply ordering",
+  "description": "Run with {material, quantity, suppliers: [emails]}",
+  "trigger": {
+    "kind": "manual"
+  },
+  "minutes_saved_per_run": 45,
+  "steps": [
+    {
+      "id": "ask",
+      "use": "gmail.create_draft",
+      "each": "{{input.suppliers}}",
+      "max": 10,
+      "with": {
+        "to": "{{item}}",
+        "subject": "Price request: {{input.material}}",
+        "body": "Hi,\n\nCould you please quote on {{input.quantity}} x {{input.material}}, delivered, and confirm lead time?\n\nKind regards"
+      }
+    },
+    {
+      "id": "send_ask",
+      "use": "gmail.send_draft",
+      "each": "{{ask.results}}",
+      "max": 10,
+      "with": {
+        "draft_id": "{{item.draft_id}}",
+        "summary": "Price request for {{input.material}}"
+      }
+    },
+    {
+      "id": "wait_replies",
+      "type": "wait",
+      "days": 1
+    },
+    {
+      "id": "replies",
+      "use": "gmail.search_messages",
+      "with": {
+        "query": "subject:\"Price request: {{input.material}}\" -from:me",
+        "newer_than_days": 5,
+        "max": 20
+      }
+    },
+    {
+      "id": "prices",
+      "use": "jarvoss.extract_fields",
+      "each": "{{replies.messages}}",
+      "max": 20,
+      "with": {
+        "text": "{{item.snippet}}",
+        "meta": {
+          "email": "{{item.from_email}}"
+        }
+      }
+    },
+    {
+      "id": "best",
+      "use": "jarvoss.compare_options",
+      "with": {
+        "options": "{{prices.results}}",
+        "price_field": "total",
+        "name_field": "supplier"
+      }
+    },
+    {
+      "id": "have",
+      "type": "condition",
+      "if": {
+        "left": "{{best.best}}",
+        "op": "exists"
+      },
+      "else": "escalate",
+      "message": "No supplier prices could be read for {{input.material}}"
+    },
+    {
+      "id": "ok",
+      "type": "approval",
+      "summary": "Order {{input.quantity}} x {{input.material}} from {{best.best.name}} at {{best.best.price}}",
+      "payload": {
+        "best": "{{best.best}}",
+        "ranked": "{{best.ranked}}"
+      }
+    },
+    {
+      "id": "po",
+      "use": "gmail.create_draft",
+      "with": {
+        "to": "{{best.best.option.meta.email}}",
+        "subject": "Purchase order: {{input.material}}",
+        "body": "Hi,\n\nPlease treat this as our purchase order for {{input.quantity}} x {{input.material}} at {{best.best.price}} as quoted. Please confirm delivery date.\n\nKind regards"
+      }
+    },
+    {
+      "id": "send_po",
+      "use": "gmail.send_draft",
+      "with": {
+        "draft_id": "{{po.draft_id}}",
+        "summary": "Purchase order for {{input.material}}"
+      }
+    },
+    {
+      "id": "later",
+      "type": "wait",
+      "days": 3
+    },
+    {
+      "id": "check",
+      "use": "jarvoss.notify",
+      "with": {
+        "title": "Check delivery: {{input.material}}",
+        "body": "Purchase order sent to {{best.best.name}}. Confirm it has arrived or chase."
+      }
+    }
+  ]
+}

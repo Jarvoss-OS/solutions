@@ -1,0 +1,98 @@
+{
+  "name": "Lead follow-up",
+  "description": "Classify, draft a reply and follow up on new enquiries",
+  "trigger": {
+    "kind": "gmail_poll",
+    "query": "in:inbox (quote OR enquiry OR \"get a price\")",
+    "every_minutes": 15
+  },
+  "minutes_saved_per_run": 12,
+  "steps": [
+    {
+      "id": "kind",
+      "use": "jarvoss.classify_text",
+      "with": {
+        "text": "{{input.message.subject}} {{input.message.text}}",
+        "rules": {
+          "carpentry": [
+            "deck",
+            "pergola"
+          ],
+          "painting": [
+            "paint"
+          ]
+        },
+        "regions": [
+          "Brisbane",
+          "Gold Coast"
+        ]
+      }
+    },
+    {
+      "id": "text",
+      "use": "jarvoss.ai_draft",
+      "with": {
+        "instructions": "Reply to this new enquiry: thank them, say we service the area if the location matches, and ask for the details needed to quote (scope, address, timing). Do not give prices.",
+        "context": "{{input.message.subject}}\n{{input.message.text}}",
+        "fallback": "Hi,\n\nThanks for your message about your enquiry. I have seen it and will reply properly shortly.\n\nKind regards"
+      }
+    },
+    {
+      "id": "draft",
+      "use": "gmail.create_draft",
+      "with": {
+        "to": "{{input.message.from_email}}",
+        "subject": "Re: {{input.message.subject}}",
+        "body": "{{text.text}}",
+        "thread_id": "{{input.message.thread_id}}"
+      }
+    },
+    {
+      "id": "label",
+      "use": "gmail.apply_label",
+      "with": {
+        "message_id": "{{input.message.id}}",
+        "label": "Jarvoss/Lead"
+      }
+    },
+    {
+      "id": "tell",
+      "use": "jarvoss.notify",
+      "with": {
+        "title": "New lead: {{kind.label}} {{kind.region}}",
+        "body": "{{input.message.from}}: {{input.message.subject}}. A reply is drafted in Gmail."
+      }
+    },
+    {
+      "id": "quiet",
+      "type": "wait",
+      "days": 2
+    },
+    {
+      "id": "thread",
+      "use": "gmail.read_thread",
+      "with": {
+        "thread_id": "{{input.message.thread_id}}"
+      }
+    },
+    {
+      "id": "quiet_still",
+      "type": "condition",
+      "if": {
+        "left": "{{thread.messages.length}}",
+        "op": "<=",
+        "right": 1
+      },
+      "else": "stop",
+      "message": "The conversation has moved on"
+    },
+    {
+      "id": "nudge",
+      "use": "jarvoss.notify",
+      "with": {
+        "title": "Follow up with {{input.message.from}}",
+        "body": "Nobody has replied to {{input.message.subject}} yet"
+      }
+    }
+  ]
+}

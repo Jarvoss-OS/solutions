@@ -1,0 +1,47 @@
+{
+  "name": "Azure DevOps: sprint ending",
+  "description": "Unfinished work in the current iteration, saved for review",
+  "trigger": {
+    "kind": "schedule",
+    "cron": "0 16 * * 1-5",
+    "timezone": "Australia/Brisbane"
+  },
+  "restrictions": {
+    "azure_devops": {
+      "projects": [
+        "Shop"
+      ]
+    }
+  },
+  "minutes_saved_per_run": 10,
+  "steps": [
+    {
+      "id": "sprint",
+      "use": "azure_devops.sprint_summary",
+      "evidence": true,
+      "with": {
+        "project": "Shop",
+        "ending_within_days": 2
+      }
+    },
+    {
+      "id": "ending",
+      "type": "condition",
+      "if": {
+        "left": "{{sprint.ending_soon}}",
+        "op": "==",
+        "right": true
+      },
+      "else": "stop",
+      "message": "The iteration is not ending soon"
+    },
+    {
+      "id": "tell",
+      "use": "jarvoss.notify",
+      "with": {
+        "title": "Sprint ending: {{sprint.count}} unfinished item(s)",
+        "body": "{{sprint.text}}"
+      }
+    }
+  ]
+}

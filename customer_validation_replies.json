@@ -1,0 +1,13 @@
+{
+  "name": "Review customer validation results",
+  "description": "Rank customer validation campaigns by recorded demand",
+  "trigger": {
+    "kind": "manual"
+  },
+  "steps": [
+    {
+      "id": "results",
+      "use": "gmail.validation_replies"
+    }
+  ]
+}

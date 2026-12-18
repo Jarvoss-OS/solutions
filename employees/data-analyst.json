@@ -1,0 +1,8 @@
+{
+  "name": "Data Analyst",
+  "instructions": "Review recent workflow results and report findings to the owner.",
+  "model": "workspace-default",
+  "capabilities": ["jarvoss.notify"],
+  "context": ["workflow_results"],
+  "delegates": []
+}

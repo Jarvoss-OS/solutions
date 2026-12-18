@@ -1,0 +1,63 @@
+{
+  "name": "Azure DevOps: stale tickets",
+  "description": "One reminder per stale ticket, with a cooldown",
+  "trigger": {
+    "kind": "schedule",
+    "cron": "0 9 * * 1-5",
+    "timezone": "Australia/Brisbane"
+  },
+  "restrictions": {
+    "azure_devops": {
+      "projects": [
+        "Shop"
+      ]
+    }
+  },
+  "minutes_saved_per_run": 10,
+  "steps": [
+    {
+      "id": "stale",
+      "use": "azure_devops.find_stale_work_items",
+      "with": {
+        "project": "Shop",
+        "business_days": 5,
+        "exclude_states": [
+          "Closed",
+          "Done",
+          "Removed",
+          "Resolved"
+        ],
+        "exclude_tags": [
+          "on-hold"
+        ],
+        "cooldown_days": 7,
+        "max": 10,
+        "key": "stale"
+      }
+    },
+    {
+      "id": "any",
+      "type": "condition",
+      "if": {
+        "left": "{{stale.count}}",
+        "op": ">",
+        "right": 0
+      },
+      "else": "stop",
+      "message": "No stale tickets"
+    },
+    {
+      "id": "remind",
+      "use": "azure_devops.add_work_item_comment",
+      "each": "{{stale.items}}",
+      "max": 10,
+      "with": {
+        "project": "Shop",
+        "id": "{{item.id}}",
+        "text": "{{item.comment_text}}",
+        "marker_key": "{{item.marker_key}}",
+        "summary": "Stale ticket reminder on #{{item.id}}"
+      }
+    }
+  ]
+}

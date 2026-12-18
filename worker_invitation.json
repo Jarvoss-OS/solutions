@@ -1,0 +1,50 @@
+{
+  "name": "Invite a worker",
+  "description": "Run with {name, email}",
+  "trigger": {
+    "kind": "manual"
+  },
+  "steps": [
+    {
+      "id": "invite",
+      "use": "jarvoss.invite_participant",
+      "with": {
+        "name": "{{input.name}}",
+        "email": "{{input.email}}",
+        "kind": "worker",
+        "expires_in_days": 14
+      }
+    },
+    {
+      "id": "pause",
+      "type": "wait",
+      "days": 3,
+      "until_participant": "invite"
+    },
+    {
+      "id": "s1",
+      "use": "jarvoss.participant_status",
+      "with": {
+        "participant_id": "{{invite.participant_id}}"
+      }
+    },
+    {
+      "id": "still",
+      "type": "condition",
+      "if": {
+        "left": "{{s1.status}}",
+        "op": "==",
+        "right": "pending"
+      },
+      "else": "stop",
+      "message": "The invitation was acted on"
+    },
+    {
+      "id": "nudge",
+      "use": "jarvoss.remind_participant",
+      "with": {
+        "participant_id": "{{invite.participant_id}}"
+      }
+    }
+  ]
+}

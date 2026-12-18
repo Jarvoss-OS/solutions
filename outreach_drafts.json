@@ -1,0 +1,79 @@
+{
+  "name": "Draft outreach to new leads",
+  "description": "Drafts only; each send is approved by you",
+  "trigger": {
+    "kind": "schedule",
+    "cron": "0 9 * * 1-5",
+    "timezone": "Australia/Brisbane"
+  },
+  "minutes_saved_per_run": 20,
+  "steps": [
+    {
+      "id": "draft",
+      "use": "jarvoss.draft_outreach",
+      "with": {
+        "max": 5
+      }
+    },
+    {
+      "id": "any",
+      "type": "condition",
+      "if": {
+        "left": "{{draft.count}}",
+        "op": ">",
+        "right": 0
+      },
+      "else": "stop",
+      "message": "No leads are ready to contact"
+    },
+    {
+      "id": "live",
+      "type": "condition",
+      "if": {
+        "left": "{{draft.allowed}}",
+        "op": "==",
+        "right": true
+      },
+      "else": "stop",
+      "message": "Mock mode: the drafts are recorded under Records, Leads and nothing reaches Gmail"
+    },
+    {
+      "id": "mail",
+      "use": "gmail.create_draft",
+      "each": "{{draft.drafts}}",
+      "max": 10,
+      "with": {
+        "to": "{{item.to}}",
+        "subject": "{{item.subject}}",
+        "body": "{{item.body}}"
+      }
+    },
+    {
+      "id": "send",
+      "use": "gmail.send_draft",
+      "each": "{{mail.results}}",
+      "max": 10,
+      "with": {
+        "draft_id": "{{item.draft_id}}",
+        "summary": "Outreach to {{item.to}}"
+      }
+    },
+    {
+      "id": "mark",
+      "use": "jarvoss.update_lead",
+      "each": "{{draft.drafts}}",
+      "max": 10,
+      "with": {
+        "lead_id": "{{item.lead_id}}",
+        "status": "contacted"
+      }
+    },
+    {
+      "id": "tell",
+      "use": "jarvoss.notify",
+      "with": {
+        "title": "{{draft.count}} outreach message(s) sent after your approval"
+      }
+    }
+  ]
+}

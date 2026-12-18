@@ -1,0 +1,54 @@
+{
+  "name": "Azure DevOps: duplicate tickets",
+  "description": "Flag likely duplicates with links",
+  "trigger": {
+    "kind": "webhook",
+    "source": "azure_devops",
+    "events": [
+      "workitem.created"
+    ]
+  },
+  "restrictions": {
+    "azure_devops": {
+      "projects": [
+        "Shop"
+      ]
+    }
+  },
+  "minutes_saved_per_run": 5,
+  "steps": [
+    {
+      "id": "dupes",
+      "use": "azure_devops.find_duplicates",
+      "with": {
+        "project": "{{input.ado.project}}",
+        "id": "{{input.ado.work_item_id}}",
+        "key": "duplicates",
+        "threshold": 0.5,
+        "max": 5
+      }
+    },
+    {
+      "id": "needed",
+      "type": "condition",
+      "if": {
+        "left": "{{dupes.needs_comment}}",
+        "op": "==",
+        "right": true
+      },
+      "else": "stop",
+      "message": "No likely duplicates (or already flagged)"
+    },
+    {
+      "id": "comment",
+      "use": "azure_devops.add_work_item_comment",
+      "with": {
+        "project": "{{input.ado.project}}",
+        "id": "{{input.ado.work_item_id}}",
+        "text": "{{dupes.comment_text}}",
+        "marker_key": "{{dupes.marker_key}}",
+        "summary": "Flag likely duplicates on #{{input.ado.work_item_id}}"
+      }
+    }
+  ]
+}

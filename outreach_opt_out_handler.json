@@ -1,0 +1,44 @@
+{
+  "name": "Honour opt-out requests",
+  "description": "Reply asks to stop: suppress and tell me",
+  "trigger": {
+    "kind": "gmail_poll",
+    "query": "in:inbox (unsubscribe OR \"remove me\" OR stop)",
+    "every_minutes": 15
+  },
+  "steps": [
+    {
+      "id": "check",
+      "use": "jarvoss.check_opt_out",
+      "with": {
+        "text": "{{input.message.subject}} {{input.message.text}}"
+      }
+    },
+    {
+      "id": "yes",
+      "type": "condition",
+      "if": {
+        "left": "{{check.opt_out}}",
+        "op": "==",
+        "right": true
+      },
+      "else": "stop",
+      "message": "Not an opt-out"
+    },
+    {
+      "id": "sup",
+      "use": "jarvoss.suppress_contact",
+      "with": {
+        "email": "{{input.message.from_email}}",
+        "reason": "Asked not to be contacted"
+      }
+    },
+    {
+      "id": "tell",
+      "use": "jarvoss.notify",
+      "with": {
+        "title": "Added to do-not-contact: {{input.message.from_email}}"
+      }
+    }
+  ]
+}

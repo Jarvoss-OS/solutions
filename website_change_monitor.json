@@ -1,0 +1,37 @@
+{
+  "name": "Monitor https://example.com/pricing",
+  "description": "Notifies only on a meaningful change",
+  "trigger": {
+    "kind": "interval",
+    "every_minutes": 360
+  },
+  "minutes_saved_per_run": 2,
+  "steps": [
+    {
+      "id": "check",
+      "use": "web.detect_change",
+      "with": {
+        "url": "https://example.com/pricing"
+      }
+    },
+    {
+      "id": "changed",
+      "type": "condition",
+      "if": {
+        "left": "{{check.changed}}",
+        "op": "==",
+        "right": true
+      },
+      "else": "stop",
+      "message": "No meaningful change"
+    },
+    {
+      "id": "tell",
+      "use": "jarvoss.notify",
+      "with": {
+        "title": "Page changed: {{check.url}}",
+        "body": "{{check.summary}}"
+      }
+    }
+  ]
+}

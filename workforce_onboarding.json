@@ -1,0 +1,41 @@
+{
+  "name": "Onboard people from Gmail",
+  "description": "Discover, approve, invite",
+  "trigger": {
+    "kind": "manual"
+  },
+  "minutes_saved_per_run": 30,
+  "steps": [
+    {
+      "id": "find",
+      "use": "gmail.search_messages",
+      "with": {
+        "query": "label:new-starters newer_than:30d",
+        "max": 50
+      }
+    },
+    {
+      "id": "people",
+      "use": "jarvoss.discover_people",
+      "with": {
+        "messages": "{{find.messages}}"
+      }
+    },
+    {
+      "id": "invite",
+      "use": "jarvoss.invite_people",
+      "with": {
+        "people": "{{people.new}}",
+        "template_id": "00000000-0000-4000-8000-000000000000"
+      }
+    },
+    {
+      "id": "tell",
+      "use": "jarvoss.notify",
+      "with": {
+        "title": "Onboarding invitations sent",
+        "body": "{{invite.invited}} invited, {{invite.duplicates}} already invited."
+      }
+    }
+  ]
+}

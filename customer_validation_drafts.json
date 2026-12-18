@@ -1,0 +1,41 @@
+{
+  "name": "Prepare customer validation drafts",
+  "description": "Run with lead_ids from discovery or supply businesses with name, url and industry_evidence",
+  "trigger": {
+    "kind": "manual"
+  },
+  "steps": [
+    {
+      "id": "enroll",
+      "use": "web.validation_candidate",
+      "each": "{{input.businesses}}",
+      "max": 20,
+      "with": {
+        "url": "{{item.url}}",
+        "name": "{{item.name}}",
+        "industry_evidence": "{{item.industry_evidence}}",
+        "activity": "{{item.activity}}",
+        "region": "{{item.region}}",
+        "contact_url": "{{item.contact_url}}"
+      }
+    },
+    {
+      "id": "draft_discovered",
+      "use": "gmail.validation_draft",
+      "each": "{{input.lead_ids}}",
+      "max": 20,
+      "with": {
+        "lead_id": "{{item}}"
+      }
+    },
+    {
+      "id": "draft",
+      "use": "gmail.validation_draft",
+      "each": "{{enroll.results}}",
+      "max": 20,
+      "with": {
+        "lead_id": "{{item.lead_id}}"
+      }
+    }
+  ]
+}

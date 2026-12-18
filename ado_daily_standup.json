@@ -1,0 +1,36 @@
+{
+  "name": "Azure DevOps: daily standup",
+  "description": "Completed, active and blocked work, saved for the team",
+  "trigger": {
+    "kind": "schedule",
+    "cron": "30 8 * * 1-5",
+    "timezone": "Australia/Brisbane"
+  },
+  "restrictions": {
+    "azure_devops": {
+      "projects": [
+        "Shop"
+      ]
+    }
+  },
+  "minutes_saved_per_run": 10,
+  "steps": [
+    {
+      "id": "standup",
+      "use": "azure_devops.standup_summary",
+      "evidence": true,
+      "with": {
+        "project": "Shop",
+        "since_hours": 24
+      }
+    },
+    {
+      "id": "tell",
+      "use": "jarvoss.notify",
+      "with": {
+        "title": "Standup summary",
+        "body": "{{standup.text}}"
+      }
+    }
+  ]
+}

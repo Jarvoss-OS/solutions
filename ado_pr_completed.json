@@ -1,0 +1,84 @@
+{
+  "name": "Azure DevOps: pull request completed",
+  "description": "Comment on linked tickets once the completion is confirmed",
+  "trigger": {
+    "kind": "webhook",
+    "source": "azure_devops",
+    "events": [
+      "git.pullrequest.updated",
+      "git.pullrequest.merged"
+    ]
+  },
+  "restrictions": {
+    "azure_devops": {
+      "projects": [
+        "Shop"
+      ],
+      "transitions": [
+        "Active->Resolved"
+      ]
+    }
+  },
+  "minutes_saved_per_run": 4,
+  "steps": [
+    {
+      "id": "pr",
+      "use": "azure_devops.get_pull_request",
+      "with": {
+        "project": "{{input.ado.project}}",
+        "repository": "{{input.ado.repository}}",
+        "id": "{{input.ado.pull_request_id}}",
+        "key": "pr-completed"
+      }
+    },
+    {
+      "id": "done",
+      "type": "condition",
+      "if": {
+        "left": "{{pr.completed}}",
+        "op": "==",
+        "right": true
+      },
+      "else": "stop",
+      "message": "Completion not confirmed by Azure DevOps"
+    },
+    {
+      "id": "linked",
+      "type": "condition",
+      "if": {
+        "left": "{{pr.pending_note_work_item_ids}}",
+        "op": "exists"
+      },
+      "else": "stop",
+      "message": "No linked ticket still needs a note"
+    },
+    {
+      "id": "note",
+      "use": "azure_devops.add_work_item_comment",
+      "each": "{{pr.pending_note_work_item_ids}}",
+      "max": 5,
+      "with": {
+        "project": "{{input.ado.project}}",
+        "id": "{{item}}",
+        "text": "Pull request {{pr.id}} ({{pr.title}}) was completed into {{pr.target_branch}}. {{pr.url}}",
+        "marker_key": "pr-completed:{{pr.id}}:{{item}}",
+        "summary": "Note completed pull request {{pr.id}} on ticket #{{item}}"
+      }
+    },
+    {
+      "id": "move",
+      "use": "azure_devops.transition_work_item",
+      "each": "{{pr.pending_note_work_item_ids}}",
+      "max": 5,
+      "with": {
+        "project": "{{input.ado.project}}",
+        "id": "{{item}}",
+        "to_state": "Resolved",
+        "from_states": [
+          "Active"
+        ],
+        "summary": "Move ticket #{{item}} to Resolved"
+      }
+    }
+  ]
+}

@@ -1,0 +1,38 @@
+{
+  "title": "Household expenses",
+  "description": "Where the money goes",
+  "fields": [
+    {
+      "key": "what",
+      "label": "What",
+      "type": "text",
+      "required": true
+    },
+    {
+      "key": "amount",
+      "label": "Amount",
+      "type": "number",
+      "required": true
+    },
+    {
+      "key": "category",
+      "label": "Category",
+      "type": "choice",
+      "choices": [
+        "Food",
+        "Bills",
+        "Fun"
+      ]
+    }
+  ],
+  "summary": {
+    "label": "Weekly total",
+    "schedule": {
+      "time": "18:00",
+      "days": [
+        "sun"
+      ],
+      "timezone": "Australia/Sydney"
+    }
+  }
+}

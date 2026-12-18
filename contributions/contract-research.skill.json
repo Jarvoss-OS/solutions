@@ -1,0 +1,12 @@
+{
+  "kind": "skill",
+  "id": "contract-research",
+  "title": "Contract research",
+  "summary": "Specialist instructions for reading a supplier contract and listing risks, dates and obligations for a person to review.",
+  "version": "1.0.0",
+  "license": "MIT",
+  "author": "Jarvoss contributors",
+  "permissions": ["files:read"],
+  "capabilities": ["jarvoss.extract_fields", "jarvoss.ai_draft"],
+  "instructions": "Read the supplied contract. List parties, term, renewal and termination dates, payment terms, liability limits and unusual clauses. Quote the clause for every finding and mark anything you are unsure of. Never give legal advice or contact anyone."
+}

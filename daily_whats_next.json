@@ -1,0 +1,82 @@
+{
+  "name": "Daily what's next",
+  "description": "Weekday summary of everything waiting on you",
+  "trigger": {
+    "kind": "schedule",
+    "cron": "30 7 * * 1-5",
+    "timezone": "Australia/Brisbane"
+  },
+  "minutes_saved_per_run": 10,
+  "steps": [
+    {
+      "id": "mail",
+      "use": "gmail.find_unanswered",
+      "with": {
+        "older_than_hours": 4,
+        "max": 10
+      }
+    },
+    {
+      "id": "reviews",
+      "use": "github.review_requests",
+      "with": {
+        "max": 20
+      }
+    },
+    {
+      "id": "ci1",
+      "use": "github.inspect_workflow_runs",
+      "with": {
+        "repo": "me/app",
+        "status": "failure",
+        "max": 5
+      }
+    },
+    {
+      "id": "pending",
+      "use": "jarvoss.pending_work"
+    },
+    {
+      "id": "digest",
+      "use": "jarvoss.format_digest",
+      "with": {
+        "title": "What's next",
+        "sections": [
+          {
+            "title": "Emails needing a reply",
+            "items": "{{mail.threads}}",
+            "field": "subject"
+          },
+          {
+            "title": "GitHub reviews requested",
+            "items": "{{reviews.pull_requests}}",
+            "field": "title"
+          },
+          {
+            "title": "Failed Actions in me/app",
+            "items": "{{ci1.failed}}",
+            "field": "name"
+          },
+          {
+            "title": "Jarvoss approvals pending",
+            "items": "{{pending.approvals}}",
+            "field": "summary"
+          },
+          {
+            "title": "Failed Jarvoss runs",
+            "items": "{{pending.failed_runs}}",
+            "field": "title"
+          }
+        ]
+      }
+    },
+    {
+      "id": "tell",
+      "use": "jarvoss.notify",
+      "with": {
+        "title": "What's next ({{digest.total}} items)",
+        "body": "{{digest.text}}"
+      }
+    }
+  ]
+}

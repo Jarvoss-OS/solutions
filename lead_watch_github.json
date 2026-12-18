@@ -1,0 +1,42 @@
+{
+  "name": "Watch GitHub for leads",
+  "description": "Open issues that match your ICP become leads",
+  "trigger": {
+    "kind": "schedule",
+    "cron": "0 8 * * *",
+    "timezone": "Australia/Brisbane"
+  },
+  "minutes_saved_per_run": 15,
+  "steps": [
+    {
+      "id": "issues1",
+      "use": "github.list_issues",
+      "with": {
+        "repo": "org/project",
+        "state": "open",
+        "max": 30
+      }
+    },
+    {
+      "id": "leads1",
+      "use": "jarvoss.add_lead",
+      "each": "{{issues1.issues}}",
+      "max": 30,
+      "with": {
+        "source": "github",
+        "url": "{{item.url}}",
+        "title": "{{item.title}}",
+        "body": "{{item.body}}",
+        "author": "{{item.author}}"
+      }
+    },
+    {
+      "id": "tell",
+      "use": "jarvoss.notify",
+      "with": {
+        "title": "GitHub lead watch finished",
+        "body": "New leads are under Records, Leads."
+      }
+    }
+  ]
+}

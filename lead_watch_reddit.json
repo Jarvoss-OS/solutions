@@ -1,0 +1,23 @@
+{
+  "name": "Watch Reddit mentions for leads",
+  "description": "Signed webhook from a Reddit keyword monitor",
+  "trigger": {
+    "kind": "webhook",
+    "source": "signed"
+  },
+  "steps": [
+    {
+      "id": "leads",
+      "use": "jarvoss.add_lead",
+      "each": "{{input.payload.items}}",
+      "max": 20,
+      "with": {
+        "source": "reddit",
+        "url": "{{item.url}}",
+        "title": "{{item.title}}",
+        "body": "{{item.body}}",
+        "author": "{{item.author}}"
+      }
+    }
+  ]
+}

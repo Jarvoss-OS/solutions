@@ -1,0 +1,116 @@
+{
+  "name": "Worker onboarding",
+  "description": "Run with {name, email}",
+  "trigger": {
+    "kind": "manual"
+  },
+  "minutes_saved_per_run": 30,
+  "steps": [
+    {
+      "id": "invite",
+      "use": "jarvoss.invite_participant",
+      "with": {
+        "name": "{{input.name}}",
+        "email": "{{input.email}}",
+        "kind": "worker",
+        "expires_in_days": 14,
+        "fields": [
+          {
+            "key": "full_name",
+            "label": "Full name",
+            "required": true
+          },
+          {
+            "key": "phone",
+            "label": "Mobile phone",
+            "required": true
+          },
+          {
+            "key": "abn",
+            "label": "ABN"
+          },
+          {
+            "key": "emergency_contact",
+            "label": "Emergency contact",
+            "required": true
+          }
+        ]
+      }
+    },
+    {
+      "id": "docs",
+      "use": "jarvoss.request_documents",
+      "with": {
+        "participant_id": "{{invite.participant_id}}",
+        "documents": [
+          "licence",
+          "insurance",
+          "white_card"
+        ]
+      }
+    },
+    {
+      "id": "pause",
+      "type": "wait",
+      "days": 3,
+      "until_participant": "invite"
+    },
+    {
+      "id": "s1",
+      "use": "jarvoss.participant_status",
+      "with": {
+        "participant_id": "{{invite.participant_id}}"
+      }
+    },
+    {
+      "id": "incomplete",
+      "type": "condition",
+      "if": {
+        "left": "{{s1.complete}}",
+        "op": "==",
+        "right": false
+      },
+      "else": "stop",
+      "message": "Onboarding complete"
+    },
+    {
+      "id": "nudge",
+      "use": "jarvoss.remind_participant",
+      "with": {
+        "participant_id": "{{invite.participant_id}}"
+      }
+    },
+    {
+      "id": "pause2",
+      "type": "wait",
+      "days": 4,
+      "until_participant": "invite"
+    },
+    {
+      "id": "s2",
+      "use": "jarvoss.participant_status",
+      "with": {
+        "participant_id": "{{invite.participant_id}}"
+      }
+    },
+    {
+      "id": "done",
+      "type": "condition",
+      "if": {
+        "left": "{{s2.complete}}",
+        "op": "==",
+        "right": true
+      },
+      "else": "escalate",
+      "message": "{{input.name}} has not completed onboarding"
+    },
+    {
+      "id": "ready",
+      "use": "jarvoss.notify",
+      "with": {
+        "title": "{{input.name}} is ready to start",
+        "body": "All details and documents received."
+      }
+    }
+  ]
+}

@@ -1,0 +1,53 @@
+{
+  "name": "Azure DevOps: link pull request to ticket",
+  "description": "Add the pull request reference to the ticket when it is missing",
+  "trigger": {
+    "kind": "webhook",
+    "source": "azure_devops",
+    "events": [
+      "git.pullrequest.created"
+    ]
+  },
+  "restrictions": {
+    "azure_devops": {
+      "projects": [
+        "Shop"
+      ]
+    }
+  },
+  "minutes_saved_per_run": 2,
+  "steps": [
+    {
+      "id": "pr",
+      "use": "azure_devops.get_pull_request",
+      "with": {
+        "project": "{{input.ado.project}}",
+        "repository": "{{input.ado.repository}}",
+        "id": "{{input.ado.pull_request_id}}"
+      }
+    },
+    {
+      "id": "missing",
+      "type": "condition",
+      "if": {
+        "left": "{{pr.unlinked_work_item_ids}}",
+        "op": "exists"
+      },
+      "else": "stop",
+      "message": "No unlinked ticket found for this pull request"
+    },
+    {
+      "id": "link",
+      "use": "azure_devops.link_pull_request",
+      "each": "{{pr.unlinked_work_item_ids}}",
+      "max": 3,
+      "with": {
+        "project": "{{input.ado.project}}",
+        "id": "{{item}}",
+        "repository": "{{input.ado.repository}}",
+        "pull_request_id": "{{input.ado.pull_request_id}}",
+        "summary": "Link pull request {{pr.id}} to ticket #{{item}}"
+      }
+    }
+  ]
+}

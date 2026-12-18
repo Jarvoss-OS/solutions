@@ -1,0 +1,73 @@
+{
+  "title": "Daily team reporting",
+  "description": "Workers report each day",
+  "instructions": "Fill this in before you leave site.",
+  "fields": [
+    {
+      "key": "hours",
+      "label": "Hours worked",
+      "type": "number",
+      "required": true
+    },
+    {
+      "key": "completed",
+      "label": "Completed work",
+      "type": "text",
+      "required": true,
+      "multiline": true
+    },
+    {
+      "key": "photos",
+      "label": "Photographs",
+      "type": "file"
+    },
+    {
+      "key": "issues",
+      "label": "Issues and delays",
+      "type": "text"
+    },
+    {
+      "key": "status",
+      "label": "Status",
+      "type": "choice",
+      "choices": [
+        "On track",
+        "Delayed"
+      ]
+    },
+    {
+      "key": "signed_off",
+      "label": "Signed off",
+      "type": "checkbox"
+    }
+  ],
+  "reminders": [
+    {
+      "id": "three",
+      "label": "Daily report",
+      "message": "Please submit today's report.",
+      "schedule": {
+        "time": "15:00",
+        "days": [
+          "mon",
+          "tue",
+          "wed",
+          "thu",
+          "fri"
+        ],
+        "timezone": "Australia/Brisbane"
+      }
+    }
+  ],
+  "summary": {
+    "label": "Weekly summary",
+    "message": "Here is the week.",
+    "schedule": {
+      "time": "16:00",
+      "days": [
+        "fri"
+      ],
+      "timezone": "Australia/Brisbane"
+    }
+  }
+}

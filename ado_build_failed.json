@@ -1,0 +1,72 @@
+{
+  "name": "Azure DevOps: failed build summary",
+  "description": "Evidence-based failure summary on the pull request and ticket",
+  "trigger": {
+    "kind": "webhook",
+    "source": "azure_devops",
+    "events": [
+      "build.complete"
+    ]
+  },
+  "restrictions": {
+    "azure_devops": {
+      "projects": [
+        "Shop"
+      ]
+    }
+  },
+  "minutes_saved_per_run": 6,
+  "steps": [
+    {
+      "id": "build",
+      "use": "azure_devops.get_build",
+      "with": {
+        "project": "{{input.ado.project}}",
+        "id": "{{input.ado.build_id}}",
+        "key": "build-failed"
+      }
+    },
+    {
+      "id": "failed",
+      "type": "condition",
+      "if": {
+        "left": "{{build.failed}}",
+        "op": "==",
+        "right": true
+      },
+      "else": "stop",
+      "message": "Build did not fail"
+    },
+    {
+      "id": "on_pr",
+      "use": "azure_devops.add_pull_request_comment",
+      "when": {
+        "left": "{{build.pull_request_id}}",
+        "op": "exists"
+      },
+      "with": {
+        "project": "{{input.ado.project}}",
+        "repository": "{{build.repository}}",
+        "id": "{{build.pull_request_id}}",
+        "text": "{{build.summary}}",
+        "marker_key": "{{build.marker_key}}",
+        "summary": "Failure summary for build {{build.id}}"
+      }
+    },
+    {
+      "id": "on_ticket",
+      "use": "azure_devops.add_work_item_comment",
+      "when": {
+        "left": "{{build.target_work_item_id}}",
+        "op": "exists"
+      },
+      "with": {
+        "project": "{{input.ado.project}}",
+        "id": "{{build.target_work_item_id}}",
+        "text": "{{build.summary}}",
+        "marker_key": "{{build.marker_key}}",
+        "summary": "Failure summary for build {{build.id}}"
+      }
+    }
+  ]
+}
